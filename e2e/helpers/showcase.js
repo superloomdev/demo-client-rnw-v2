@@ -54,7 +54,10 @@ export async function openPage (page, path) {
 
 
 /********************************************************************
-Wait until a family page has rendered every cell it should.
+Wait until a family page has rendered every cell it should, and its
+cells have settled: a component that fits its content by measuring it
+(a breadcrumb trail gathering items behind its overflow, a dialog sized
+from its layer) draws a first pass before that measure lands.
 
 @param {Object} page   - Playwright page
 @param {String} family - Family name
@@ -74,8 +77,49 @@ export async function waitForFamily (page, family, build) {
   if (build !== undefined) {
     await waitForBuild(page, '[data-testid="family-' + family + '"]', build);
   }
+  await waitForSettled(page);
 
   return expected;
+
+}
+
+
+/********************************************************************
+Wait until the cells' text and the layout boxes of their controls stay
+unchanged for a quiet interval. Layout boxes (offset sizes) ignore
+transforms, so a spinning or sliding animation does not count as a change.
+
+@param {Object} page - Playwright page
+
+@return {Promise<void>}
+*********************************************************************/
+export async function waitForSettled (page) {
+
+  const QUIET_MS = 600;
+  const LIMIT_MS = 10000;
+  const start = Date.now();
+  let previous = null;
+  let since = Date.now();
+  // Sample the signature until it holds for the quiet interval
+  while (Date.now() - start < LIMIT_MS) {
+    const signature = await page.evaluate(function () {
+      return Array.from(document.querySelectorAll('[data-cell="true"]')).map(function (cell) {
+        const boxes = Array.from(cell.querySelectorAll('[role], input, a')).map(function (node) {
+          return node.offsetWidth + 'x' + node.offsetHeight;
+        }).join(',');
+        return cell.innerText + '|' + boxes;
+      }).join('\n');
+    });
+    if (signature !== previous) {
+      previous = signature;
+      since = Date.now();
+    } else if (Date.now() - since >= QUIET_MS) {
+      return;
+    }
+    await page.waitForTimeout(150);
+  }
+  // A page that never holds still is a failure, not a pass
+  throw new Error('the family cells did not settle within ' + LIMIT_MS + ' ms');
 
 }
 
