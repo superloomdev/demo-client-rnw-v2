@@ -34,7 +34,7 @@ adapter set. Called once per provider mount; the provider memoizes.
 @param {Object} adapters            - Host-supplied adapter factories
 @param {Object} adapters.Navigation - (Lib, config) => { Link, Redirect }
 @param {Object} adapters.Fonts      - (Lib, config) => { adapter, manifest }
-@param {Object} [adapters.Widgets]  - (Lib, config) => { DatePicker, FilePicker }:
+@param {Object} [adapters.Widgets]  - (Lib, config) => { ActionSheet, DatePicker, FilePicker }:
                                       the OS widgets the host carries
 
 @return {Object} result        - Runtime objects

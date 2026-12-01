@@ -6,7 +6,12 @@
 //   and so could not sit in a field.
 // - FilePicker: the document picker; answers `{ name, size, type }` entries,
 //   or null when the person cancels.
-import { Platform } from 'react-native';
+// - ActionSheet (iOS): the system action sheet, shown where the theme's
+//   `anatomy.action_sheet_widget` asks for it. It draws nothing in the
+//   layer; it opens when `open` turns true and is dismissed when it turns
+//   false or the sheet unmounts, so a walk that moves on leaves no sheet
+//   over the next screen.
+import { ActionSheetIOS, Platform } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import * as DocumentPicker from 'expo-document-picker';
 
@@ -50,6 +55,61 @@ async function pickFiles (Utils, options) {
 }
 
 
+/********************************************************************
+Build the system action sheet for the library's ActionSheet.
+
+@param {Object} React - The host's React
+
+@return {Function} - The ActionSheet adapter component
+*********************************************************************/
+function createActionSheet (React) {
+
+  /********************************************************************
+  The system action sheet: opens while `open` is true.
+
+  @param {Object} props - { open, title, body, items, cancelButtonIndex,
+                          destructiveButtonIndex }
+
+  @return {null} - Nothing drawn in the layer
+  *********************************************************************/
+  function SystemActionSheet (props) {
+
+    // Show the sheet while open; a choice calls its option
+    React.useEffect(function () {
+      if (props.open !== true) {
+        return undefined;
+      }
+      ActionSheetIOS.showActionSheetWithOptions({
+        cancelButtonIndex: props.cancelButtonIndex,
+        destructiveButtonIndex: props.destructiveButtonIndex,
+        message: props.body,
+        options: props.items.map(function (item) {
+          return item.text;
+        }),
+        title: props.title
+      }, function (index) {
+        const item = props.items[index];
+        if (item !== undefined && typeof item.onPress === 'function') {
+          item.onPress();
+        }
+      });
+
+      // Closing or unmounting dismisses it
+      return function () {
+        ActionSheetIOS.dismissActionSheet();
+      };
+    }, [props.open]);
+
+    // The sheet is the system's
+    return null;
+
+  }
+
+  return SystemActionSheet;
+
+}
+
+
 export default function (Lib, config) { // eslint-disable-line no-unused-vars
 
   // The document picker reads the library's own type checks
@@ -59,7 +119,7 @@ export default function (Lib, config) { // eslint-disable-line no-unused-vars
 
   // The system widgets this platform carries
   return Platform.OS === 'ios'
-    ? { DatePicker: DateTimePicker, FilePicker: FilePicker }
+    ? { ActionSheet: createActionSheet(Lib.React), DatePicker: DateTimePicker, FilePicker: FilePicker }
     : { FilePicker: FilePicker };
 
 }
