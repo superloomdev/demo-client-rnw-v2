@@ -422,10 +422,31 @@ jobs:
       - name: Rotate and walk every template (landscape)
         working-directory: codebase-demo-client-rnw-v2
         run: |
+          # The keystroke alone went to whatever window held focus and the
+          # walk ran in portrait (runs 47012455723, 47190157771: native
+          # gridWidth 802). Click the Device menu's Rotate Left in the
+          # Simulator process itself, then read a screenshot: a landscape
+          # screen is wider than high, and a portrait one stops here, before
+          # the walk, as a setup failure
           open -a Simulator
           sleep 2
-          osascript -e 'tell application "System Events" to keystroke "l" using command down' || true
-          sleep 3
+          rotated=no
+          for attempt in 1 2 3; do
+            osascript \
+              -e 'tell application "Simulator" to activate' \
+              -e 'delay 2' \
+              -e 'tell application "System Events" to tell process "Simulator"' \
+              -e 'set frontmost to true' \
+              -e 'click menu item "Rotate Left" of menu "Device" of menu bar item "Device" of menu bar 1' \
+              -e 'end tell' || osascript -e 'tell application "System Events" to keystroke "l" using command down' || true
+            sleep 3
+            xcrun simctl io booted screenshot /tmp/orientation.png
+            w=$(sips -g pixelWidth /tmp/orientation.png | awk '/pixelWidth/ { print $2 }')
+            h=$(sips -g pixelHeight /tmp/orientation.png | awk '/pixelHeight/ { print $2 }')
+            echo "attempt $attempt: screen $w x $h"
+            if [ "$w" -gt "$h" ]; then rotated=yes; break; fi
+          done
+          if [ "$rotated" != yes ]; then echo "FAIL: the iPad simulator did not rotate to landscape"; exit 1; fi
           kill "$(cat walk-out/ipad-portrait/server.pid)" || true; sleep 1
           mkdir -p walk-out/ipad-landscape
           node scripts/walk-server.js --port 8787 --out walk-out/ipad-landscape > walk-out/ipad-landscape/walk-server.log 2>&1 &
