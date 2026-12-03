@@ -425,9 +425,11 @@ jobs:
           # The keystroke alone went to whatever window held focus and the
           # walk ran in portrait (runs 47012455723, 47190157771: native
           # gridWidth 802). Click the Device menu's Rotate Left in the
-          # Simulator process itself, then read a screenshot: a landscape
-          # screen is wider than high, and a portrait one stops here, before
-          # the walk, as a setup failure
+          # Simulator process itself, then read the device window's size: a
+          # landscape window is wider than high, and a portrait one stops
+          # here, before the walk, as a setup failure. The device screenshot
+          # stayed 1668 x 2420 after the click (run 47214631127), so it is
+          # printed beside the window and the screen capture kept, not read
           open -a Simulator
           sleep 2
           rotated=no
@@ -440,10 +442,16 @@ jobs:
               -e 'click menu item "Rotate Left" of menu "Device" of menu bar item "Device" of menu bar 1' \
               -e 'end tell' || osascript -e 'tell application "System Events" to keystroke "l" using command down' || true
             sleep 3
+            mkdir -p walk-out/rotate
+            screencapture -x "walk-out/rotate/attempt-$attempt.png" || true
             xcrun simctl io booted screenshot /tmp/orientation.png
-            w=$(sips -g pixelWidth /tmp/orientation.png | awk '/pixelWidth/ { print $2 }')
-            h=$(sips -g pixelHeight /tmp/orientation.png | awk '/pixelHeight/ { print $2 }')
-            echo "attempt $attempt: screen $w x $h"
+            sw=$(sips -g pixelWidth /tmp/orientation.png | awk '/pixelWidth/ { print $2 }')
+            sh=$(sips -g pixelHeight /tmp/orientation.png | awk '/pixelHeight/ { print $2 }')
+            osascript -e 'tell application "System Events" to tell process "Simulator" to get {name, size} of every window' || true
+            size=$(osascript -e 'tell application "System Events" to tell process "Simulator" to get size of front window' || echo "0, 0")
+            w=$(echo "$size" | cut -d, -f1 | tr -d ' ')
+            h=$(echo "$size" | cut -d, -f2 | tr -d ' ')
+            echo "attempt $attempt: window $w x $h, screen $sw x $sh"
             if [ "$w" -gt "$h" ]; then rotated=yes; break; fi
           done
           if [ "$rotated" != yes ]; then echo "FAIL: the iPad simulator did not rotate to landscape"; exit 1; fi
