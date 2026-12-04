@@ -279,7 +279,7 @@ jobs:
 
   # Tablet walks (workflow_dispatch only): the iPad job walks portrait and
   # landscape - the two widths land in different form classes (820 CSS
-  # points is `medium`, 1194 is `expanded`) - and the Android job walks a
+  # points is `medium`, 1210 is `expanded`) - and the Android job walks a
   # Pixel Tablet AVD, which boots landscape at 1280dp, the expanded class. Each web reference walk runs at that tablet's own
   # room, the same trick the phone jobs use, because a cell capped by its
   # host re-lays out with the room and only like-with-like compares.
@@ -327,8 +327,10 @@ jobs:
         run: |
           npm ci
           npx playwright install --with-deps chromium
-      # iPad 11" viewport is 834 points portrait (medium class) and 1194
-      # landscape (expanded); the walker's 16-a-side padding subtracts 32
+      # The iPad the job picks (iPad Pro 11-inch (M5)) is 834 points portrait
+      # (medium class) and 1210 landscape (expanded); the walker's
+      # 16-a-side padding subtracts 32 (run 47227217240: native gridWidth
+      # 802 and 1178)
       - name: Run the web walker at the iPad portrait room
         working-directory: codebase-demo-client-rnw-v2
         env:
@@ -340,7 +342,7 @@ jobs:
       - name: Run the web walker at the iPad landscape room
         working-directory: codebase-demo-client-rnw-v2
         env:
-          WALK_VIEWPORT: '1194'
+          WALK_VIEWPORT: '1210'
         run: |
           npx playwright test e2e/walker.spec.js
           mv test-results/walk walk-out/ipad-landscape
