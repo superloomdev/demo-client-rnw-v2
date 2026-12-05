@@ -1,8 +1,6 @@
 // Info: Showcase helpers over the component library's catalog: group the
-// built components by roster family, merge the roster's 206 rows with the
-// nine planned rows, and carry the theme selection from one page to the
-// next.
-import { PLANNED_ROWS } from './planned-rows.js';
+// built components by roster family, merge the roster's rows with the
+// catalog, and carry the theme selection from one page to the next.
 
 // The roster's JSON imports statically: the bundlers read .json natively,
 // and the test host's resolve hook answers the attribute Node's ESM wants
@@ -38,9 +36,9 @@ export function getFamilies (catalog) {
 
 
 /********************************************************************
-Merge the built catalog with the roster's rows plus the planned rows:
-one group per family in roster order (the planned rows' Mobile family
-last), each row carrying the catalog entry when the component is built.
+Merge the built catalog with the roster's rows: one group per family
+in roster order, each row carrying the catalog entry when the component
+is built.
 
 @param {Array} catalog - The library's catalog
 
@@ -54,11 +52,10 @@ export function getRoster (catalog) {
     byName[entry.name] = entry;
   }
 
-  // Group every row - roster order, the nine planned rows appended last
+  // Group every row in roster order
   const order = [];
   const byFamily = {};
-  const allRows = roster.rows.concat(PLANNED_ROWS);
-  for (const row of allRows) {
+  for (const row of roster.rows) {
     if (byFamily[row.family] === undefined) {
       byFamily[row.family] = [];
       order.push(row.family);

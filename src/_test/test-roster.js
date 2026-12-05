@@ -1,7 +1,7 @@
 // Info: The whole-roster showcase: getRoster merges the built catalog
-// with the roster's rows and the nine planned rows, pending rows render
-// to-do cards under react-test-renderer, and the three sample screens
-// mount under every profile's first scheme with no diagnostics.
+// with the roster's rows, every family page titles each of its rows under
+// react-test-renderer, and the three sample screens mount under every
+// profile's first scheme with no diagnostics.
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -10,7 +10,6 @@ import TestRenderer, { act } from 'react-test-renderer';
 import appLoader from '../app-core/loader.js';
 import { LibProvider } from '../app-core/contexts/lib-context.js';
 import { getRoster, getTotals } from '../screens/showcase/catalog.js';
-import { PLANNED_ROWS } from '../screens/showcase/planned-rows.js';
 import FamilyPage from '../screens/showcase/FamilyPage.js';
 import SignIn from '../screens/samples/SignIn.js';
 import Settings from '../screens/samples/Settings.js';
@@ -68,42 +67,29 @@ function testIds (renderer) {
 
 describe('roster', function () {
 
-  test('getRoster yields 215 rows in roster order, 206 built, the nine planned last', function () {
+  test('getRoster yields 215 rows in roster order, every row built, the nine Mobile rows last', function () {
     const groups = getRoster(Lib.Components.catalog);
     const totals = getTotals(groups);
     assert.equal(totals.total, 215);
-    assert.equal(totals.built, 206);
-    const allRows = groups.reduce(function (out, group) {
-      return out.concat(group.rows);
-    }, []);
-    // The nine planned rows close the list, in PLANNED_ROWS order
-    const tail = allRows.slice(-9).map(function (row) {
-      return row.name;
-    });
-    assert.deepEqual(tail, PLANNED_ROWS.map(function (row) {
-      return row.name;
-    }));
-    // The planned rows form their own family at the end
+    assert.equal(totals.built, 215);
+    // The Mobile family closes the list with its nine rows, all built
     assert.equal(groups[groups.length - 1].family, 'Mobile');
     assert.equal(groups[groups.length - 1].total, 9);
-    assert.equal(groups[groups.length - 1].built, 0);
+    assert.equal(groups[groups.length - 1].built, 9);
   });
 
-  test('every pending row renders a to-do card and no pending row has a catalog entry', async function () {
+  test('every family page titles each of its rows and draws no to-do card', async function () {
     const groups = getRoster(Lib.Components.catalog);
     for (const group of groups) {
-      const pending = group.rows.filter(function (row) {
-        return row.status === 'pending';
-      });
-      if (pending.length === 0) {
-        continue;
-      }
       const renderer = await renderThemed(React.createElement(FamilyPage, { family: group.family }), { profile: 'carbon' });
       const ids = testIds(renderer);
-      for (const row of pending) {
-        assert.equal(row.entry === null, true, row.name + ': a pending row carries no catalog entry');
-        assert.ok(ids.indexOf('todo-' + row.name) !== -1, group.family + ' / ' + row.name + ': no to-do card in ' + ids.slice(0, 8).join(','));
+      // One title per row, none of them a to-do card
+      for (const row of group.rows) {
+        assert.equal(ids.indexOf('component-title-' + row.name) !== -1, true, group.family + ' / ' + row.name + ': no title');
       }
+      assert.deepEqual(ids.filter(function (id) {
+        return id.indexOf('todo-') === 0;
+      }), []);
       await act(async function () {
         renderer.unmount();
       });
