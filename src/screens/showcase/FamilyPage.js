@@ -1,12 +1,10 @@
-// Info: One family's page: every roster row of the family in roster
-// order, built rows rendered from the catalog as sample-state grids and
-// pending rows as to-do cards with the milestone they are planned for.
+// Info: One family's page: every built roster row of the family in
+// roster order, rendered from the catalog as a sample-state grid.
 import { useLib } from '../../app-core/contexts/lib-context.js';
 import Scene from '../Scene.js';
 import createSafeCell from './SafeCell.js';
 import { CELL_CHROME } from './cell-chrome.js';
 import { getRoster } from './catalog.js';
-import { MILESTONES } from './planned-rows.js';
 
 
 /********************************************************************
@@ -41,7 +39,7 @@ export default function FamilyPage (props) {
         'No family "' + props.family + '" in the roster'));
   }
 
-  // Render one entry per roster row, inside the route's own scene
+  // Render one grid per built row, inside the route's own scene
   return React.createElement(Scene, null,
     React.createElement(ScrollView, {
       testID: 'family-' + props.family,
@@ -49,48 +47,13 @@ export default function FamilyPage (props) {
       contentContainerStyle: { padding: 24, gap: 16 }
     },
     React.createElement(R.Heading, { testID: 'family-title', children: props.family + ' ' + group.built + '/' + group.total }),
-    group.rows.map(function (row) {
-      if (row.entry) {
-        return React.createElement(View, { key: row.name, style: { gap: 8 } },
-          React.createElement(Text, { testID: 'component-title-' + row.name, style: { fontSize: 16, color: ctx.theme['color.text_primary'] } }, row.name + ' - ' + row.row.tier + ', ' + row.row.platform.support),
-          React.createElement(EntryGrid, { Lib: Lib, ctx: ctx, entry: row.entry, SafeCell: SafeCell }));
-      }
-      return React.createElement(ToDoCard, { key: row.name, row: row, Lib: Lib, ctx: ctx });
+    group.rows.filter(function (row) {
+      return row.entry !== null;
+    }).map(function (row) {
+      return React.createElement(View, { key: row.name, style: { gap: 8 } },
+        React.createElement(Text, { testID: 'component-title-' + row.name, style: { fontSize: 16, color: ctx.theme['color.text_primary'] } }, row.name + ' - ' + row.row.tier + ', ' + row.row.platform.support),
+        React.createElement(EntryGrid, { Lib: Lib, ctx: ctx, entry: row.entry, SafeCell: SafeCell }));
     })));
-
-}
-
-
-/********************************************************************
-One pending roster row's to-do card: the milestone tag, the tier and
-platform facts, the twins, and the description, all through built
-components.
-
-@param {Object} props - { row, Lib, ctx }
-
-@return {Object} - React element
-*********************************************************************/
-function ToDoCard (props) {
-
-  const Lib = props.Lib;
-  const React = Lib.React;
-  const row = props.row;
-  const R = props.ctx.Registry;
-
-  // The twins line: omit a 'none'
-  const facts = [row.row.tier, row.row.platform && row.row.platform.support ? row.row.platform.support : 'all'];
-  if (row.row.carbon_twin && row.row.carbon_twin !== 'none') {
-    facts.push('carbon ' + row.row.carbon_twin);
-  }
-  const milestone = MILESTONES[row.row.family];
-
-  return React.createElement(R.Layer, { testID: 'todo-' + row.name },
-    React.createElement(R.HStack, null,
-      React.createElement(R.Heading, { children: row.name }),
-      React.createElement(R.Tag, { children: 'to-do' }),
-      milestone ? React.createElement(R.Tag, { children: milestone }) : null),
-    React.createElement(R.Text, { children: facts.join(' · ') }),
-    React.createElement(R.Text, { children: row.row.description }));
 
 }
 

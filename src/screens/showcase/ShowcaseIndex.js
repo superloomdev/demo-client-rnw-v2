@@ -1,11 +1,10 @@
 // Info: Showcase index: the theme selection in effect, the build progress
-// over the whole roster, one link per family with its built/total count
-// and milestone tag, and the sample screens. Composed from the library's
+// over the whole roster, one link per family with its built/total count,
+// and the sample screens. Composed from the library's
 // own components; host Text appears only where the library has no row.
 import { useLib } from '../../app-core/contexts/lib-context.js';
 import Scene from '../Scene.js';
 import { getRoster, getTotals, getHref } from './catalog.js';
-import { MILESTONES } from './planned-rows.js';
 
 // The three sample screens of the Samples section
 const SAMPLES = [
@@ -38,13 +37,9 @@ export default function ShowcaseIndex () {
         React.createElement(R.Text, { testID: 'showcase-progress', children: totals.built + ' of ' + totals.total + ' components built' }),
         React.createElement(R.ProgressBar, { label: 'Build progress', value: Math.round(totals.built / totals.total * 100) }),
         groups.map(function (group) {
-          const milestone = MILESTONES[group.family];
           return React.createElement(R.HStack, { key: group.family, testID: 'family-link-' + group.family },
             React.createElement(Link, { href: getHref('/showcase/' + group.family, ctx) },
-              React.createElement(R.Text, { children: group.family + ' ' + group.built + '/' + group.total })),
-            group.built < group.total && milestone
-              ? React.createElement(R.Tag, { children: milestone, size: 'sm' })
-              : null);
+              React.createElement(R.Text, { children: group.family + ' ' + group.built + '/' + group.total })));
         }),
         React.createElement(R.Divider),
         React.createElement(R.Section, { level: 2 },

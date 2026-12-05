@@ -1,7 +1,7 @@
 // Info: Reads `xcrun simctl list devices available -j` on stdin and prints
 // the UDID of the first available iPhone on the newest iOS runtime. For
 // `ipad` it prints the first available `iPad Pro 11-inch` on the newest
-// runtime that has one - the web references walk its 834/1194 room, so no
+// runtime that has one - the web references walk its 834/1210 room, so no
 // other iPad gives a fair walk. The native gate uses it instead of naming
 // a device, because a runner image's simulator set changes between image
 // versions.
@@ -44,7 +44,7 @@ process.stdin.on('end', function () {
   }
 
   process.stderr.write(process.argv[2] === 'ipad'
-    ? 'pick-simulator: no iPad Pro 11-inch simulator (the web references walk its 834/1194 room)\n'
+    ? 'pick-simulator: no iPad Pro 11-inch simulator (the web references walk its 834/1210 room)\n'
     : 'pick-simulator: no available ' + kind + ' simulator\n');
   process.exit(1);
 
